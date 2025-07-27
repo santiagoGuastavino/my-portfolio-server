@@ -9,6 +9,7 @@ import {
   ResponseMessage,
   SendEmailDto,
 } from 'src/Aplication/dtos';
+import { InteractionService } from 'src/Domain/services';
 
 interface MailData {
   from: string;
@@ -19,8 +20,11 @@ interface MailData {
 
 @Injectable()
 export class MailerUseCase {
+  constructor(private readonly interactionService: InteractionService) {}
+
   public async sendContactEmail(
     payload: SendEmailDto,
+    clientIp: string,
   ): Promise<ResponseDto<object>> {
     try {
       const response = new ResponseDto<object>(
@@ -29,6 +33,13 @@ export class MailerUseCase {
       );
 
       const { name, email, message } = payload;
+
+      await this.interactionService.saveSubmissionData(
+        clientIp,
+        name,
+        email,
+        message,
+      );
 
       const mailMe: MailData = {
         from: 'PORTFOLIO PROJECT',

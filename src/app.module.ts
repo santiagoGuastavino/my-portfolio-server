@@ -1,10 +1,16 @@
 import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
-import { MailerController, WakeController } from './Infrastructure/controllers';
-import { MailerUseCase, WakeUseCase } from './Aplication/use-cases';
-import { LoggerMiddleware } from './Infrastructure/middleware';
+import { MailerController, InitController } from './Infrastructure/controllers';
+import { MailerUseCase, InitUseCase } from './Aplication/use-cases';
+import {
+  GetRequestDataMiddleware,
+  LoggerMiddleware,
+} from './Infrastructure/middleware';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { APP_GUARD } from '@nestjs/core';
+import { DatabaseModule } from './Infrastructure/database';
+import { RepositoryModule } from './Domain/repositories';
+import { InteractionService } from './Domain/services';
 
 @Module({
   imports: [
@@ -17,19 +23,23 @@ import { APP_GUARD } from '@nestjs/core';
         limit: 10,
       },
     ]),
+    DatabaseModule,
+    RepositoryModule,
   ],
-  controllers: [WakeController, MailerController],
+  controllers: [InitController, MailerController],
   providers: [
-    WakeUseCase,
+    InitUseCase,
     MailerUseCase,
     {
       provide: APP_GUARD,
       useClass: ThrottlerGuard,
     },
+    InteractionService,
   ],
 })
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer) {
     consumer.apply(LoggerMiddleware).forRoutes('*');
+    consumer.apply(GetRequestDataMiddleware).forRoutes('*');
   }
 }
